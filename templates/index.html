@@ -40,7 +40,7 @@
       </div>
       <div class="grid grid-flow-col grid-rows-7 gap-[3px]" style="grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));">
         {% for week in heatmap.weeks %}{% for cell in week %}
-          {% if cell %}<div class="heat-{{ cell.level }} aspect-square rounded-[3px]" title="{{ cell.count }} highlight{{ '' if cell.count == 1 else 's' }} · {{ cell.date|datefmt }}"></div>{% else %}<div></div>{% endif %}
+          {% if cell %}<div class="heat-{{ cell.level }} aspect-square rounded-[3px]" title="{{ cell.count }} highlight{{ '' if cell.count == 1 else 's' }} · {{ cell.date|datelong }}"></div>{% else %}<div></div>{% endif %}
         {% endfor %}{% endfor %}
       </div>
     </div>

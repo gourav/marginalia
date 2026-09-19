@@ -161,6 +161,11 @@ def fmt_date(value: str | None) -> str:
     return f"{d:%b} {d.day}, {d.year}"
 
 
+def fmt_date_long(value: str) -> str:
+    d = datetime.fromisoformat(value)
+    return f"{d:%A}, {d:%b} {d.day}, {d.year}"
+
+
 def fmt_range(book: dict) -> str:
     start, end = fmt_date(book["first_at"]), fmt_date(book["last_at"])
     return start if start == end else f"{start} – {end}"
@@ -183,6 +188,7 @@ def build(db_path: Path, out: Path, today: date) -> None:
         lstrip_blocks=True,
     )
     env.filters["datefmt"] = fmt_date
+    env.filters["datelong"] = fmt_date_long
     env.filters["daterange"] = fmt_range
 
     site = load_site_config()

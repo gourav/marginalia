@@ -80,12 +80,62 @@ class PickBestTest(unittest.TestCase):
         self.assertEqual(match.basis, "approximate")  # only one C03 edition exists in the data
 
 
+class CoverFallbackTest(unittest.TestCase):
+    def setUp(self):
+        enrich.PAUSE = 0  # no politeness delay in tests
+
+    def test_uses_the_matched_editions_cover_when_it_has_one(self):
+        newer = volume("Guide", "A Writer", "2024", ids=[("ISBN_13", "9780000000024")])
+        older = volume("Guide", "A Writer", "2020", ids=[("ISBN_13", "9780000000020")])
+        match = enrich.Match(1.0, newer, "exact", [older])
+
+        *_, used = enrich.fetch_best_cover(match, get=images_for("9780000000024", "9780000000020"))
+
+        self.assertIs(used, newer)
+
+    def test_falls_back_to_an_older_edition_when_the_matched_one_has_no_cover(self):
+        newer = volume("Guide", "A Writer", "2024", ids=[("ISBN_13", "9780000000024")])
+        older = volume("Guide", "A Writer", "2020", ids=[("ISBN_13", "9780000000020")])
+        match = enrich.Match(1.0, newer, "exact", [older])
+
+        data, ext, source, used = enrich.fetch_best_cover(match, get=images_for("9780000000020"))
+
+        self.assertIs(used, older)
+        self.assertEqual((ext, source), ("png", "openlibrary"))
+
+    def test_closest_older_edition_is_tried_before_a_newer_one(self):
+        chosen = volume("Guide", "A Writer", "2022")
+        newer, older, oldest = (volume("Guide", "A Writer", y) for y in ("2025", "2021", "2015"))
+        same_work = [(1.0, v) for v in (chosen, newer, older, oldest)]
+
+        self.assertEqual(enrich.older_first(chosen, same_work), [older, oldest, newer])
+
+    def test_returns_none_when_no_edition_has_a_cover(self):
+        only = volume("Guide", "A Writer", "2020")
+        self.assertIsNone(enrich.fetch_best_cover(enrich.Match(1.0, only, "exact", []), get=images_for()))
+
+    def test_pick_best_offers_the_other_editions_as_alternates(self):
+        book = {"title": "Learning Go, 2nd Edition", "author": "Jon Bodner"}
+        first = volume("Learning Go", "Jon Bodner", "2021", ids=[("ISBN_13", "9781111111111")])
+        second = volume("Learning Go", "Jon Bodner", "2024", ids=[("ISBN_13", "9782222222222")])
+
+        match = enrich.pick_best(book, [first, second])
+
+        self.assertEqual(match.alternates, [first])
+
+
 class ImageTest(unittest.TestCase):
     def test_reads_png_dimensions(self):
         self.assertEqual(enrich.image_size(png(200, 300)), (200, 300))
 
     def test_rejects_non_images(self):
         self.assertIsNone(enrich.image_extension(b"<html>not found</html>"))
+
+
+def images_for(*isbns):
+    """A fake HTTP getter: only Open Library URLs for the given ISBNs return a real image."""
+    cover = png(200, 300)
+    return lambda url: cover if any(isbn in url for isbn in isbns) else None
 
 
 def volume(title, author, date, subtitle=None, ids=(("ISBN_13", "9781234567897"),)):

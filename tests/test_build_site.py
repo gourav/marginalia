@@ -20,6 +20,14 @@ class StreakTest(unittest.TestCase):
         self.assertEqual(build_site.longest_streak(set()), 0)
 
 
+class DateFormatTest(unittest.TestCase):
+    def test_long_format_includes_the_weekday(self):
+        self.assertEqual(build_site.fmt_date_long("2026-09-18"), "Friday, Sep 18, 2026")
+
+    def test_short_format_has_no_weekday(self):
+        self.assertEqual(build_site.fmt_date("2026-09-18T10:00:00"), "Sep 18, 2026")
+
+
 class CapitalizeFirstTest(unittest.TestCase):
     def test_capitalises_a_lowercase_start(self):
         self.assertEqual(build_site.capitalize_first("if the stock declines"), "If the stock declines")

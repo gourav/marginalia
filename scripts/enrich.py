@@ -25,7 +25,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COVERS_DIR = ROOT / "static" / "covers"
 USER_AGENT = "marginalia/0.1 (+https://github.com/gourav/marginalia)"
 ACCEPT_SCORE = 0.85
+PAUSE = 0.5  # seconds between image requests
 MIN_COVER_WIDTH = 150  # anything narrower is a thumbnail or a "no image" placeholder
 ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8}
 
@@ -126,6 +127,14 @@ class Match:
     # exact: no edition asked for | stated: volume says it is that edition
     # inferred: Nth-oldest publication year | approximate: asked edition not found, closest used
     basis: str
+    # Other volumes of the same book, closest older editions first; used only for cover art.
+    alternates: list = field(default_factory=list)
+
+
+def older_first(chosen: dict, same_work: list[tuple[float, dict]]) -> list[dict]:
+    year = volume_year(chosen)
+    others = [v for _, v in same_work if v is not chosen]
+    return sorted(others, key=lambda v: (volume_year(v) > year, -volume_year(v)))
 
 
 def pick_best(book: dict, volumes: list[dict]) -> Match | None:
@@ -134,23 +143,26 @@ def pick_best(book: dict, volumes: list[dict]) -> Match | None:
     if not same_work:
         return None
 
+    def result(pair: tuple[float, dict], basis: str) -> Match:
+        return Match(pair[0], pair[1], basis, older_first(pair[1], same_work))
+
     _, wanted = split_edition(book["title"])
     if wanted is None:
-        return Match(*same_work[0], "exact")
+        return result(same_work[0], "exact")
 
     stated = [(sc, v) for sc, v in same_work if wanted in editions_mentioned(volume_text(v))]
     if stated:
-        return Match(*stated[0], "stated")
+        return result(stated[0], "stated")
 
     # Volumes that announce a different edition are out; the rest are ordered by publication year.
     unlabelled = [(sc, v) for sc, v in same_work if not editions_mentioned(volume_text(v))]
     years = sorted({volume_year(v) for _, v in unlabelled if volume_year(v)})
     if len(years) >= wanted:
         target_year = years[wanted - 1]
-        return Match(*next((sc, v) for sc, v in unlabelled if volume_year(v) == target_year), "inferred")
+        return result(next((sc, v) for sc, v in unlabelled if volume_year(v) == target_year), "inferred")
 
     pool = unlabelled or same_work
-    return Match(*max(pool, key=lambda t: volume_year(t[1])), "approximate")
+    return result(max(pool, key=lambda t: volume_year(t[1])), "approximate")
 
 
 # ── Images ───────────────────────────────────────────────────────────────────
@@ -237,9 +249,12 @@ def find_volumes(book: dict, key: str, isbn: str | None) -> list[dict]:
     return volumes
 
 
-def fetch_cover(isbn: str, volume: dict) -> tuple[bytes, str, str] | None:
+def fetch_cover(isbn: str | None, volume: dict, get=None) -> tuple[bytes, str, str] | None:
     """(image bytes, extension, source) from the first source that yields a real cover."""
-    candidates = [("openlibrary", f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false")]
+    get = get or http_get
+    candidates = []
+    if isbn:
+        candidates.append(("openlibrary", f"https://covers.openlibrary.org/b/isbn/{isbn}-L.jpg?default=false"))
     candidates.append((
         "google",
         f"https://books.google.com/books/content?id={volume['id']}&printsec=frontcover&img=1&zoom=3&source=gbs_api",
@@ -248,11 +263,26 @@ def fetch_cover(isbn: str, volume: dict) -> tuple[bytes, str, str] | None:
     if thumb:
         candidates.append(("google", thumb.replace("http://", "https://")))
     for source, url in candidates:
-        data = http_get(url)
-        time.sleep(0.5)
+        data = get(url)
+        time.sleep(PAUSE)
         size = image_size(data) if data else None
         if size and size[0] >= MIN_COVER_WIDTH and image_extension(data):
             return data, image_extension(data), source
+    return None
+
+
+MAX_ALTERNATES = 4
+
+
+def fetch_best_cover(match: Match, get=None) -> tuple[bytes, str, str, dict] | None:
+    """Cover of the matched edition, else of another edition of the same book (older ones first).
+
+    The last item is the volume the image actually belongs to.
+    """
+    for volume in [match.volume, *match.alternates[:MAX_ALTERNATES]]:
+        found = fetch_cover(volume_isbn(volume), volume, get)
+        if found:
+            return (*found, volume)
     return None
 
 
@@ -290,17 +320,23 @@ def enrich_book(conn: sqlite3.Connection, book: dict, key: str, isbn: str | None
     if dry_run or not found_isbn:
         return True
 
-    cover = fetch_cover(found_isbn, match.volume)
+    cover = fetch_best_cover(match)
     if cover:
-        data, ext, source = cover
+        data, ext, source, cover_volume = cover
         width, height = image_size(data)
+        other_edition = cover_volume is not match.volume
+        cover_id = volume_isbn(cover_volume) or cover_volume["id"]
         COVERS_DIR.mkdir(parents=True, exist_ok=True)
-        cover_file = f"covers/{found_isbn}.{ext}"
+        cover_file = f"covers/{cover_id}.{ext}"
         (ROOT / "static" / cover_file).write_bytes(data)
+        if other_edition:
+            source = f"{source} (other edition, {volume_year(cover_volume) or '?'})"
         print(f"      cover: {width}x{height} from {source} -> static/{cover_file}")
+        if other_edition:
+            print("      (no usable cover for the matched edition, so another edition's cover is used)")
     else:
         cover_file, source = None, None
-        print("      cover: none found (the generated cover will be used)")
+        print("      cover: none found for any edition (the generated cover will be used)")
     saved_isbn = None if match.basis == "approximate" else found_isbn
     conn.execute(
         "UPDATE books SET isbn = ?, cover_file = ?, cover_source = ? WHERE id = ?",
