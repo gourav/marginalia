@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover %}
+{% block title %}Library · {{ site.title }}{% endblock %}
+{% block content %}
+<h1 class="font-serif text-4xl font-medium tracking-tight sm:text-5xl">Library</h1>
+<p class="mt-2 text-neutral-600 dark:text-neutral-400">{{ library|length }} book{{ '' if library|length == 1 else 's' }} you have highlighted, most recently read first.</p>
+
+<div class="mt-12 flex flex-wrap gap-x-10 gap-y-14">
+  {% for book in library %}
+  <a href="{{ root }}books/{{ book.slug }}/" class="group flex w-fit flex-col">
+    <div class="transition-transform duration-300 group-hover:-translate-y-1.5">{{ cover(book, "sm", root) }}</div>
+    {# w-0 + min-w-full: the caption wraps to the cover's width instead of stretching the column #}
+    <div class="mt-4 w-0 min-w-full">
+      <p class="font-serif text-base font-medium leading-snug group-hover:text-accent dark:group-hover:text-accent-soft">{{ book.title }}</p>
+      {% if book.author %}<p class="mt-0.5 text-sm text-neutral-500">{{ book.author }}</p>{% endif %}
+      <p class="mt-1 text-xs text-neutral-500">{{ book.count }} highlight{{ '' if book.count == 1 else 's' }} &middot; {{ book.last_at|datefmt }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -32,7 +32,10 @@ CREATE TABLE IF NOT EXISTS books (
     raw_title TEXT NOT NULL UNIQUE,   -- exactly as Kindle writes it; identity of the book
     title     TEXT NOT NULL,
     subtitle  TEXT,
-    author    TEXT
+    author    TEXT,
+    isbn         TEXT,                -- ISBN-13 of the matched edition (see enrich.py)
+    cover_file   TEXT,                -- path under static/, e.g. covers/9780671700751.jpg
+    cover_source TEXT                 -- where the cover came from
 );
 CREATE TABLE IF NOT EXISTS clippings (
     id        INTEGER PRIMARY KEY,
@@ -142,11 +145,18 @@ def connect(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
     conn.executescript(SCHEMA)
-    columns = {row[1] for row in conn.execute("PRAGMA table_info(clippings)")}
-    if "hidden_reason" not in columns:  # database created before curation existed
-        conn.execute("ALTER TABLE clippings ADD COLUMN hidden_reason TEXT")
-        conn.commit()
+    _ensure_columns(conn, "clippings", {"hidden_reason": "TEXT"})
+    _ensure_columns(conn, "books", {"isbn": "TEXT", "cover_file": "TEXT", "cover_source": "TEXT"})
     return conn
+
+
+def _ensure_columns(conn: sqlite3.Connection, table: str, wanted: dict[str, str]) -> None:
+    """Add columns that a database created by an older version does not have yet."""
+    existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+    for name, sql_type in wanted.items():
+        if name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
+    conn.commit()
 
 
 def _upsert_book(conn: sqlite3.Connection, raw_title: str) -> int:

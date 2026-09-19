@@ -2,22 +2,23 @@
 {% from "_macros.html" import cover, quote_card %}
 {% block title %}{{ book.title }} · {{ site.title }}{% endblock %}
 {% block content %}
-<a href="{{ root }}" class="text-sm font-medium text-stone-500 hover:text-accent dark:hover:text-accent-soft">&larr; Library</a>
+<a href="{{ root }}library/" class="text-sm font-medium text-neutral-500 hover:text-accent dark:hover:text-accent-soft">&larr; Library</a>
 
 <header class="mt-6 flex flex-col gap-8 sm:flex-row sm:items-end">
-  {{ cover(book, "lg") }}
+  {{ cover(book, "lg", root) }}
   <div>
     <h1 class="font-serif text-4xl font-medium leading-tight tracking-tight sm:text-5xl">{{ book.title }}</h1>
-    {% if book.subtitle %}<p class="mt-2 font-serif text-xl italic text-stone-600 dark:text-stone-400">{{ book.subtitle }}</p>{% endif %}
-    {% if book.author %}<p class="mt-3 text-stone-600 dark:text-stone-400">by <span class="font-medium text-stone-800 dark:text-stone-200">{{ book.author }}</span></p>{% endif %}
-    <p class="mt-5 text-sm text-stone-500">
+    {% if book.subtitle %}<p class="mt-2 font-serif text-xl italic text-neutral-600 dark:text-neutral-400">{{ book.subtitle }}</p>{% endif %}
+    {% if book.author %}<p class="mt-3 text-neutral-600 dark:text-neutral-400">by <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ book.author }}</span></p>{% endif %}
+    <p class="mt-5 text-sm text-neutral-500">
       {{ book.count }} highlight{{ '' if book.count == 1 else 's' }} &middot; {{ book|daterange }}
+      {% if book.isbn %}&middot; <a href="https://openlibrary.org/isbn/{{ book.isbn }}" rel="noopener" class="underline decoration-neutral-300 underline-offset-4 hover:text-accent dark:decoration-neutral-700 dark:hover:text-accent-soft">ISBN {{ book.isbn }}</a>{% endif %}
     </p>
-    <a href="{{ root }}revise/#{{ book.slug }}" class="mt-5 inline-block rounded-full bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 dark:bg-accent-soft dark:text-stone-900">Revise this book &rarr;</a>
+    <a href="{{ root }}revise/#{{ book.slug }}" class="mt-5 inline-block rounded-full bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 dark:bg-accent-soft dark:text-neutral-900">Revise this book &rarr;</a>
   </div>
 </header>
 
-<section class="mt-14 grid gap-5 lg:grid-cols-2">
+<section class="mt-14 grid gap-5">
   {% for q in book.quotes %}{{ quote_card(q, false, root) }}{% endfor %}
 </section>
 {% endblock %}

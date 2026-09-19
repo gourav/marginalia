@@ -23,6 +23,25 @@ Ingest is safe to repeat. New highlights are added, repeats are skipped, and whe
 saved several edits of the same highlight the longest one wins. Nothing is ever deleted
 because it is missing from the file, so you can clear your Kindle without losing history.
 
+## Covers and ISBNs
+
+After ingesting, look up each new book's ISBN and cover image (Google Books to identify the
+edition, Open Library for the image, Google as fallback):
+
+```bash
+echo 'GOOGLE_BOOKS_API_KEY=...' > .env      # free key; .env is gitignored
+python3 scripts/enrich.py --dry-run           # preview the matches first
+python3 scripts/enrich.py                     # download covers for books that lack one
+python3 scripts/enrich.py --book "Learning Go" --isbn <ISBN-13>   # pin an edition by hand
+```
+
+Images land in `static/covers/` and are committed, so the deployed site never calls either
+service and the GitHub Action needs no key. Kindle exports contain no ISBN, so matching uses
+title + author + edition ("2nd Edition"). Each match reports how sure it is: an edition that
+is only *inferred* from publication order should be double-checked, and if the wanted edition
+cannot be found the closest cover is used but **no ISBN is saved**. Books without a cover get
+a generated one.
+
 ## Curating (hiding incomplete highlights)
 
 Kindle records accidental half-highlights ("resources. Each EC2 instance can have a single…").
@@ -47,7 +66,8 @@ original text).
 
 | Page | What it does |
 |---|---|
-| **Library** (`/`) | Quote of the day, stats, a reading-rhythm heatmap, a shelf of generated covers, recent highlights |
+| **Home** (`/`) | Quote of the day, stats, a reading-rhythm heatmap, recent highlights |
+| **Library** (`/library/`) | Every book on a shelf of real covers |
 | **Book** (`/books/<slug>/`) | Every highlight from one book, in reading order |
 | **Quotes** (`/quotes/`) | All highlights with live search and a book filter |
 | **Revise** (`/revise/`) | Random flashcard-style review; optionally hide the source until you reveal it. Keys: ← → space s |
@@ -76,6 +96,9 @@ python -m unittest discover -s tests
 ```
 
 Site name and tagline: `site.toml`. Colours and fonts: `src/input.css` (`@theme`).
+Text is set in Literata (open source, self-hosted in `static/fonts/`); the font stack tries
+Kindle's Bookerly first, so readers who have it installed see that instead. Bookerly itself is
+Amazon-licensed and cannot be bundled.
 Cover colours are assigned per book in `scripts/build_site.py` (`COVERS`).
 
 ## Layout
@@ -83,9 +106,11 @@ Cover colours are assigned per book in `scripts/build_site.py` (`COVERS`).
 ```
 data/clippings.db        SQLite database (books, clippings)
 scripts/ingest.py        My Clippings.txt -> database
+scripts/enrich.py        book title + author -> ISBN + cover image
+scripts/curate.py        hide / restore individual highlights
 scripts/build_site.py    database -> dist/*.html
 templates/               Jinja templates styled with Tailwind
 src/input.css            Tailwind entry point and theme
-static/                  app.js, favicon (copied as-is)
+static/                  app.js, favicon, fonts/, covers/ (copied as-is)
 .github/workflows/       build + deploy to GitHub Pages
 ```

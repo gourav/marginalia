@@ -20,16 +20,16 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# (gradient start, gradient end, ink) - assigned by book id so a book keeps its colour forever.
+# Fallback covers for books without a real one: (gradient start, end, ink), fixed per book id.
 COVERS = [
-    ("#7c2d12", "#c2410c", "#fff7ed"),
-    ("#14532d", "#4d7c0f", "#f7fee7"),
-    ("#1e3a5f", "#3b6ea5", "#eff6ff"),
-    ("#4a1d4f", "#8b3a8f", "#fdf4ff"),
-    ("#78350f", "#d97706", "#fffbeb"),
-    ("#134e4a", "#0f766e", "#f0fdfa"),
-    ("#3f3f46", "#71717a", "#fafafa"),
-    ("#881337", "#be123c", "#fff1f2"),
+    ("#1f2f4d", "#3c5a8a", "#eef3fb"),  # navy
+    ("#25443a", "#4d7a63", "#eef7f2"),  # pine
+    ("#54262f", "#8a4552", "#fbeff1"),  # claret
+    ("#2c2d31", "#5b5d66", "#f4f4f6"),  # graphite
+    ("#3e3a2a", "#7a7350", "#f8f6ea"),  # olive
+    ("#233a44", "#3f6c7c", "#edf6f9"),  # petrol
+    ("#3a2b45", "#6a4d80", "#f6f0fa"),  # aubergine
+    ("#42342b", "#7b6152", "#f8f2ee"),  # walnut
 ]
 
 
@@ -62,7 +62,7 @@ def load_library(db_path: Path) -> tuple[list[dict], list[dict]]:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     books, used_slugs = {}, set()
-    for row in conn.execute("SELECT id, title, subtitle, author FROM books ORDER BY id"):
+    for row in conn.execute("SELECT id, title, subtitle, author, isbn, cover_file FROM books ORDER BY id"):
         slug = slugify(row["title"])
         if slug in used_slugs:
             slug = f"{slug}-{row['id']}"
@@ -72,6 +72,8 @@ def load_library(db_path: Path) -> tuple[list[dict], list[dict]]:
             **dict(row),
             "slug": slug,
             "cover": {"start": start, "end": end, "ink": ink},
+            # Only reference a cover file that actually ships with the site.
+            "cover_image": row["cover_file"] if row["cover_file"] and (ROOT / "static" / row["cover_file"]).exists() else None,
             "quotes": [],
         }
 
@@ -206,12 +208,13 @@ def build(db_path: Path, out: Path, today: date) -> None:
         path.write_text(html, encoding="utf-8")
 
     render(
-        "index.html", "index.html", "library",
+        "index.html", "index.html", "home",
         stats=compute_stats(library, quotes),
         heatmap=build_heatmap(quotes, today),
         daily=hero_pool[seed % len(hero_pool)] if hero_pool else None,
         recent=quotes[:6],
     )
+    render("library.html", "library/index.html", "library")
     render("quotes.html", "quotes/index.html", "quotes", quotes=quotes)
     render("revise.html", "revise/index.html", "revise")
     for book in library:
