@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@source "../templates";
+@source "../static";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+
+  --color-paper: #f8f5ef;
+  --color-card: #fffdf9;
+  --color-night: #13110f;
+  --color-night-card: #1c1916;
+  --color-accent: #b4451f;
+  --color-accent-soft: #f0a36b;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-paper text-stone-800 font-sans antialiased dark:bg-night dark:text-stone-200;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 25%, transparent);
+  }
+}
+
+@layer components {
+  /* Activity heatmap: five steps from empty to busy, tinted with the accent. */
+  .heat-0 { background: color-mix(in oklab, var(--color-stone-500) 16%, transparent); }
+  .heat-1 { background: color-mix(in oklab, var(--color-accent) 28%, transparent); }
+  .heat-2 { background: color-mix(in oklab, var(--color-accent) 50%, transparent); }
+  .heat-3 { background: color-mix(in oklab, var(--color-accent) 75%, transparent); }
+  .heat-4 { background: var(--color-accent); }
+  .dark .heat-1 { background: color-mix(in oklab, var(--color-accent-soft) 40%, transparent); }
+  .dark .heat-2 { background: color-mix(in oklab, var(--color-accent-soft) 60%, transparent); }
+  .dark .heat-3 { background: color-mix(in oklab, var(--color-accent-soft) 75%, transparent); }
+  .dark .heat-4 { background: var(--color-accent-soft); }
+
+  /* Revision mode hides the source until you have guessed it. */
+  .veiled {
+    filter: blur(9px);
+    user-select: none;
+    pointer-events: none;
+  }
+  .fade-swap {
+    transition: opacity 0.18s ease;
+  }
+  .fade-swap.is-out {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover, quote_card, stat %}
+{% block content %}
+
+{# ── Quote of the day ─────────────────────────────────────────────── #}
+{% if daily %}
+<section id="daily" data-root="{{ root }}" class="relative overflow-hidden rounded-3xl border border-stone-200/80 bg-card px-7 py-10 sm:px-14 sm:py-14 dark:border-stone-800 dark:bg-night-card">
+  <div aria-hidden="true" class="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full bg-accent/10 blur-3xl dark:bg-accent-soft/10"></div>
+  <p class="relative text-xs font-semibold uppercase tracking-[0.2em] text-accent dark:text-accent-soft">Quote of the day</p>
+  <div class="fade-swap relative" data-daily-body>
+    <blockquote data-daily-text class="mt-5 max-w-3xl font-serif text-3xl leading-snug tracking-tight sm:text-[2.6rem] sm:leading-[1.2]">&ldquo;{{ daily.text }}&rdquo;</blockquote>
+    <p class="mt-6 text-base text-stone-600 dark:text-stone-400">
+      &mdash; <a data-daily-source href="{{ root }}books/{{ daily.book_slug }}/" class="font-medium text-stone-800 underline decoration-stone-300 underline-offset-4 hover:text-accent dark:text-stone-200 dark:decoration-stone-700 dark:hover:text-accent-soft">{{ daily.book_title }}</a>{% if daily.author %}<span data-daily-author>, {{ daily.author }}</span>{% endif %}
+    </p>
+  </div>
+  <div class="relative mt-8 flex flex-wrap gap-3 text-sm font-medium">
+    <button type="button" data-daily-shuffle class="rounded-full border border-stone-300 px-4 py-2 transition-colors hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Another one</button>
+    <a href="{{ root }}revise/" class="rounded-full bg-accent px-4 py-2 text-white transition-opacity hover:opacity-90 dark:bg-accent-soft dark:text-stone-900">Start revising &rarr;</a>
+  </div>
+</section>
+{% endif %}
+
+{# ── Stats ────────────────────────────────────────────────────────── #}
+<section class="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+  {{ stat(stats.quotes, "Highlights") }}
+  {{ stat(stats.books, "Books", ("Most highlighted: " ~ stats.top_book.title) if stats.top_book else "") }}
+  {{ stat(stats.days, "Days reading", "with at least one highlight") }}
+  {{ stat(stats.streak ~ (" day" if stats.streak == 1 else " days"), "Longest streak", "in a row") }}
+</section>
+
+{# ── Heatmap ──────────────────────────────────────────────────────── #}
+<section class="mt-8 rounded-2xl border border-stone-200/80 bg-card p-6 dark:border-stone-800 dark:bg-night-card">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="font-serif text-2xl font-medium tracking-tight">Reading rhythm</h2>
+    <p class="text-sm text-stone-500">{{ heatmap.total }} highlights in the last year</p>
+  </div>
+  <div class="mt-5 overflow-x-auto pb-1">
+    <div class="min-w-[44rem]" style="--weeks: {{ heatmap.weeks|length }};">
+      <div class="mb-1.5 grid gap-x-[3px] text-[0.7rem] text-stone-500" style="grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));">
+        {% for m in heatmap.months %}<span style="grid-column-start: {{ m.col }}" class="whitespace-nowrap">{{ m.label }}</span>{% endfor %}
+      </div>
+      <div class="grid grid-flow-col grid-rows-7 gap-[3px]" style="grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));">
+        {% for week in heatmap.weeks %}{% for cell in week %}
+          {% if cell %}<div class="heat-{{ cell.level }} aspect-square rounded-[3px]" title="{{ cell.count }} highlight{{ '' if cell.count == 1 else 's' }} · {{ cell.date|datefmt }}"></div>{% else %}<div></div>{% endif %}
+        {% endfor %}{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="mt-3 flex items-center justify-end gap-1.5 text-xs text-stone-500">
+    Less {% for i in range(5) %}<span class="heat-{{ i }} size-3 rounded-[3px]"></span>{% endfor %} More
+  </div>
+</section>
+
+{# ── Library ──────────────────────────────────────────────────────── #}
+<section id="library" class="mt-14">
+  <div class="flex items-baseline justify-between">
+    <h2 class="font-serif text-3xl font-medium tracking-tight">Library</h2>
+    <p class="text-sm text-stone-500">Most recently read first</p>
+  </div>
+  <div class="mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-5">
+    {% for book in library %}
+    <a href="{{ root }}books/{{ book.slug }}/" class="group block">
+      <div class="transition-transform duration-300 group-hover:-translate-y-1.5">{{ cover(book, "sm") }}</div>
+      <div class="mt-3.5 px-0.5">
+        <p class="text-sm font-medium leading-snug group-hover:text-accent dark:group-hover:text-accent-soft">{{ book.title }}</p>
+        <p class="mt-0.5 text-xs text-stone-500">{{ book.count }} highlight{{ '' if book.count == 1 else 's' }} &middot; {{ book.last_at|datefmt }}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+{# ── Recent ───────────────────────────────────────────────────────── #}
+<section class="mt-16">
+  <div class="flex items-baseline justify-between">
+    <h2 class="font-serif text-3xl font-medium tracking-tight">Recently highlighted</h2>
+    <a href="{{ root }}quotes/" class="text-sm font-medium text-accent hover:underline dark:text-accent-soft">All quotes &rarr;</a>
+  </div>
+  <div class="mt-6 grid gap-5">
+    {% for q in recent %}{{ quote_card(q, true, root) }}{% endfor %}
+  </div>
+</section>
+
+<script type="application/json" id="quotes-data">{{ quotes_json|safe }}</script>
+{% endblock %}

@@ -1,0 +1,6 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+# raw Kindle export: feed it to scripts/ingest.py, keep only the database in git
+My Clippings.txt

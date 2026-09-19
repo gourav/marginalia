@@ -1,0 +1,50 @@
+{# A generated book cover. `size` is "sm" (grid), or "lg" (book page). #}
+{% macro cover(book, size="sm") %}
+<div class="relative isolate overflow-hidden rounded-r-xl rounded-l-sm shadow-[0_10px_30px_-12px_rgba(0,0,0,0.45)] ring-1 ring-black/10
+            {{ 'aspect-[3/4] p-5' if size == 'sm' else 'aspect-[3/4] w-44 shrink-0 p-5 sm:w-52' }}"
+     style="background: linear-gradient(150deg, {{ book.cover.start }}, {{ book.cover.end }}); color: {{ book.cover.ink }};">
+  <div class="absolute inset-y-0 left-0 w-2.5 bg-black/20"></div>
+  <div class="absolute inset-y-0 left-2.5 w-px bg-white/25"></div>
+  <svg class="absolute -right-3 -top-3 size-24 opacity-[0.13]" viewBox="0 0 64 64" fill="currentColor"><path d="M10 44c0-10 5-17 14-21l2 4c-5 3-8 6-8 11h7v12H10zm24 0c0-10 5-17 14-21l2 4c-5 3-8 6-8 11h7v12H34z"/></svg>
+  <div class="relative flex h-full flex-col justify-between pl-2.5">
+    <h3 class="font-serif font-semibold leading-tight tracking-tight {{ 'text-lg line-clamp-5' if size == 'sm' else 'text-2xl line-clamp-6' }}">{{ book.title }}</h3>
+    {% if book.author %}
+    <p class="text-[0.62rem] font-medium uppercase tracking-[0.16em] opacity-80">{{ book.author }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{# A single highlight. Set `show_book` to link the source book below the quote. #}
+{% macro quote_card(q, show_book=true, root="") %}
+<figure class="group relative rounded-2xl border border-stone-200/80 bg-card p-6 transition-shadow hover:shadow-lg hover:shadow-stone-900/5 dark:border-stone-800 dark:bg-night-card dark:hover:shadow-black/30"
+        data-quote data-book="{{ q.book_slug }}"
+        data-search="{{ (q.text ~ ' ' ~ q.book_title ~ ' ' ~ (q.author or ''))|lower }}">
+  <span aria-hidden="true" class="pointer-events-none absolute right-5 top-2 select-none font-serif text-6xl leading-none text-accent/15 dark:text-accent-soft/15">&rdquo;</span>
+  <blockquote class="relative border-l-2 border-accent/40 pl-5 font-serif text-[1.2rem] leading-relaxed text-stone-800 dark:border-accent-soft/40 dark:text-stone-100 whitespace-pre-line">
+    {%- if q.kind == 'note' %}<span class="mr-2 rounded-full bg-accent/10 px-2 py-0.5 align-middle font-sans text-[0.65rem] font-semibold uppercase tracking-wider text-accent dark:bg-accent-soft/15 dark:text-accent-soft">Note</span>{% endif -%}
+    {{ q.text }}
+  </blockquote>
+  <figcaption class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pl-5 text-sm text-stone-500 dark:text-stone-400">
+    <span>
+      {% if show_book %}
+      <a href="{{ root }}books/{{ q.book_slug }}/" class="font-medium text-stone-700 underline-offset-4 hover:text-accent hover:underline dark:text-stone-300 dark:hover:text-accent-soft">{{ q.book_title }}</a>
+      {% endif %}
+      {% if q.page %}<span class="{{ 'ml-1' if show_book }}">{{ '· ' if show_book }}p.&nbsp;{{ q.page }}</span>{% endif %}
+    </span>
+    <span class="ml-auto flex items-center gap-3">
+      <button type="button" data-copy="{{ q.text }} — {{ q.book_title }}{% if q.author %}, {{ q.author }}{% endif %}"
+              class="rounded-md px-2 py-1 text-xs font-medium opacity-0 transition hover:bg-stone-200/70 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-stone-800">Copy</button>
+      {% if q.added_at %}<time datetime="{{ q.added_at }}">{{ q.added_at|datefmt }}</time>{% endif %}
+    </span>
+  </figcaption>
+</figure>
+{% endmacro %}
+
+{% macro stat(value, label, hint="") %}
+<div class="rounded-2xl border border-stone-200/80 bg-card p-5 dark:border-stone-800 dark:bg-night-card">
+  <div class="font-serif text-4xl font-medium tracking-tight">{{ value }}</div>
+  <div class="mt-1 text-sm font-medium text-stone-600 dark:text-stone-400">{{ label }}</div>
+  {% if hint %}<div class="mt-0.5 truncate text-xs text-stone-500">{{ hint }}</div>{% endif %}
+</div>
+{% endmacro %}

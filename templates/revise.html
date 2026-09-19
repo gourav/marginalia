@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Revise · {{ site.title }}{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-3xl" data-revise data-root="{{ root }}">
+  <div class="text-center">
+    <h1 class="font-serif text-4xl font-medium tracking-tight sm:text-5xl">Revise</h1>
+    <p class="mt-2 text-stone-600 dark:text-stone-400">One quote at a time, in random order. Try to recall the book before you reveal it.</p>
+  </div>
+
+  <div class="mt-8 flex flex-wrap items-center justify-center gap-3 text-sm">
+    <select data-rv-book aria-label="Book" class="rounded-full border border-stone-300 bg-card px-4 py-2 outline-none focus:border-accent dark:border-stone-700 dark:bg-night-card dark:focus:border-accent-soft">
+      <option value="">All books</option>
+      {% for b in library %}<option value="{{ b.slug }}">{{ b.title }} ({{ b.count }})</option>{% endfor %}
+    </select>
+    <label class="flex cursor-pointer select-none items-center gap-2 rounded-full border border-stone-300 px-4 py-2 dark:border-stone-700">
+      <input type="checkbox" data-rv-hide class="accent-[#b4451f]"> Hide the source
+    </label>
+    <button type="button" data-rv-shuffle class="rounded-full border border-stone-300 px-4 py-2 font-medium transition-colors hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">Shuffle</button>
+  </div>
+
+  <div class="mt-8 overflow-hidden rounded-3xl border border-stone-200/80 bg-card dark:border-stone-800 dark:bg-night-card">
+    <div class="h-1 bg-stone-200 dark:bg-stone-800"><div data-rv-bar class="h-full w-0 bg-accent transition-all duration-300 dark:bg-accent-soft"></div></div>
+    <div class="px-7 py-12 sm:px-14 sm:py-16">
+      <div class="fade-swap" data-rv-body>
+        <blockquote data-rv-text class="font-serif text-2xl leading-relaxed tracking-tight sm:text-[2rem] sm:leading-[1.45]"></blockquote>
+        <p data-rv-source class="mt-8 text-stone-600 transition dark:text-stone-400">
+          &mdash; <a data-rv-link href="#" class="font-medium text-stone-800 underline decoration-stone-300 underline-offset-4 hover:text-accent dark:text-stone-200 dark:decoration-stone-700 dark:hover:text-accent-soft"></a><span data-rv-author></span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-6 flex items-center justify-between">
+    <button type="button" data-rv-prev class="rounded-full border border-stone-300 px-5 py-2.5 text-sm font-medium transition-colors hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800">&larr; Previous</button>
+    <div class="text-center">
+      <button type="button" data-rv-reveal hidden class="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 dark:bg-accent-soft dark:text-stone-900">Reveal source</button>
+      <p data-rv-count class="text-sm tabular-nums text-stone-500"></p>
+    </div>
+    <button type="button" data-rv-next class="rounded-full bg-stone-900 px-5 py-2.5 text-sm font-medium text-stone-50 transition-opacity hover:opacity-90 dark:bg-stone-100 dark:text-stone-900">Next &rarr;</button>
+  </div>
+  <p class="mt-8 hidden text-center text-xs text-stone-500 sm:block">
+    <kbd class="rounded border border-stone-300 px-1.5 py-0.5 dark:border-stone-700">&larr;</kbd>
+    <kbd class="rounded border border-stone-300 px-1.5 py-0.5 dark:border-stone-700">&rarr;</kbd> to move &middot;
+    <kbd class="rounded border border-stone-300 px-1.5 py-0.5 dark:border-stone-700">Space</kbd> to reveal &middot;
+    <kbd class="rounded border border-stone-300 px-1.5 py-0.5 dark:border-stone-700">S</kbd> to shuffle
+  </p>
+</div>
+<script type="application/json" id="quotes-data">{{ quotes_json|safe }}</script>
+{% endblock %}

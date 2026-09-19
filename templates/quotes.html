@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import quote_card %}
+{% block title %}All quotes · {{ site.title }}{% endblock %}
+{% block content %}
+<h1 class="font-serif text-4xl font-medium tracking-tight sm:text-5xl">All quotes</h1>
+<p class="mt-2 text-stone-600 dark:text-stone-400">Everything you have highlighted, newest first.</p>
+
+{# Search: sticky, a single self-contained control. #}
+<div class="sticky top-[3.6rem] z-20 -mx-5 mt-8 bg-paper/90 px-5 py-3 backdrop-blur-md dark:bg-night/90" data-filters>
+  <div class="flex flex-col gap-2 rounded-2xl border border-stone-300/80 bg-card p-2 shadow-sm shadow-stone-900/5 sm:flex-row sm:items-center dark:border-stone-700 dark:bg-night-card dark:shadow-black/20">
+    <div class="relative flex-1">
+      <svg class="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" data-filter-text placeholder="Search quotes, books or authors…" autocomplete="off"
+             class="w-full rounded-xl bg-transparent py-2.5 pl-11 pr-4 text-sm outline-none placeholder:text-stone-400 focus:bg-stone-100/70 dark:focus:bg-stone-800/60">
+    </div>
+    <div class="hidden h-6 w-px bg-stone-200 sm:block dark:bg-stone-700"></div>
+    <select data-filter-book aria-label="Filter by book"
+            class="rounded-xl bg-transparent px-3 py-2.5 text-sm outline-none focus:bg-stone-100/70 sm:w-64 dark:focus:bg-stone-800/60">
+      <option value="">All books</option>
+      {% for b in library %}<option value="{{ b.slug }}">{{ b.title }} ({{ b.count }})</option>{% endfor %}
+    </select>
+  </div>
+</div>
+
+{# Result count: deliberately its own row, apart from the search control. #}
+<div class="mt-5 flex items-center justify-between border-b border-stone-200 pb-3 dark:border-stone-800">
+  <p class="font-serif text-lg text-stone-700 dark:text-stone-300" data-filter-count aria-live="polite">{{ quotes|length }} quotes</p>
+  <button type="button" data-filter-clear hidden class="rounded-full px-3 py-1 text-sm font-medium text-accent hover:bg-accent/10 dark:text-accent-soft dark:hover:bg-accent-soft/10">Clear filters</button>
+</div>
+
+<section class="mt-6 grid gap-5">
+  {% for q in quotes %}{{ quote_card(q, true, root) }}{% endfor %}
+</section>
+<p data-filter-empty hidden class="py-20 text-center font-serif text-xl italic text-stone-500">Nothing matches that search.</p>
+{% endblock %}
